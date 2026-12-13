@@ -1,91 +1,350 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="arrow" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PhishCheck · Email triage</title>
-<link rel="stylesheet" href="landing.css">
-<script src="theme.js"></script>
-<meta name="description" content="Inspect saved Outlook and RFC 822 emails from the command line or the local PhishCheck web app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhishCheck: phishing triage for saved Outlook and .eml files</title>
+<meta name="description" content="An open-source CLI and local web app that parses suspicious .msg and .eml emails and scores the phishing evidence from 0 to 4.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PhishCheck: phishing triage for saved Outlook and .eml files">
+<meta property="og:description" content="Parse suspicious .msg and .eml emails from the terminal or a local web app, then get a verdict.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f1f10">
+<!-- <link rel="canonical" href="https://[the project's Pages domain]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wdth,wght@85..100,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #0f1f10; --p-surface: #162a17; --p-ink: #ffffff; --p-muted: #9aa39a;
+  --p-accent: #c6f19d; --p-accent-ink: #0f1f10; --p-action: #c6f19d; --p-action-ink: #0f1f10;
+  --p-inv-bg: #ffffff; --p-inv-surface: #ecedec; --p-inv-ink: #0f1f10; --p-inv-muted: #606c60;
+  --p-inv-accent: #0f1f10; --p-inv-accent-ink: #ffffff; --p-inv-action: #0f1f10; --p-inv-action-ink: #ffffff;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.025em;
+  --display-tracking-xl: -0.035em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<!-- page CSS: only what sits inside a visual -->
+<style>
+  /* the hero window: the PhishCheck report as the web app draws it (docs/images/triage.png) */
+  .hero--centred .hero__lead { color: var(--ink); }
+  .pc-win { --action: #0f1f10; --bg: #fff; --ink: #1b1d1b; background: #fff; color: #1b1d1b; border-radius: 12px; overflow: hidden; font: 400 13px/1.45 var(--font-text);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 30px 70px -30px rgb(0 0 0 / .45); text-align: left; }
+  .pc-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid #e8e9e7; color: #5c615c; }
+  .pc-win__bar b { color: #1b1d1b; font-weight: 500; }
+  .pc-win__dots { display: flex; gap: 6px; } .pc-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdfdc; }
+  .pc-win__sp { flex: 1; }
+  .pc-win__btn { border: 1px solid #d7d9d6; border-radius: 6px; padding: 3px 10px; color: #1b1d1b; font-weight: 500; }
+  .pc-win__body { display: grid; grid-template-columns: 200px 1fr; min-height: 420px; }
+  .pc-side { border-right: 1px solid #e8e9e7; padding: 12px 8px; display: grid; gap: 2px; align-content: start; background: #f8f8f7; }
+  .pc-side__h { padding: 4px 8px 8px; font-size: 12px; color: #6a6f6a; }
+  .pc-side span { display: block; padding: 7px 8px; border-radius: 6px; }
+  .pc-side span small { display: block; font-size: 12px; color: #6a6f6a; }
+  .pc-side span.is-on { background: #fff; box-shadow: 0 0 0 1px #e3e5e2; font-weight: 500; }
+  .pc-rep { padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
+  .pc-verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 2px 0 2px 14px; box-shadow: inset 3px 0 #b3202f; }
+  .pc-verdict__k { font-size: 12px; color: #6a6f6a; }
+  .pc-verdict__v { font-size: 26px; line-height: 1.1; font-weight: 500; color: #b3202f; letter-spacing: -.02em; margin: 2px 0 4px; }
+  .pc-verdict ul { margin: 4px 0 0; padding-left: 16px; }
+  .pc-ev { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 12px; border-top: 1px solid #ecedeb; }
+  .pc-ev b { display: block; font-weight: 500; }
+  .pc-ev code { font: 400 12px/1.4 var(--font-mono); }
+  @media (max-width: 1023px) { .pc-win__body { grid-template-columns: 1fr; } .pc-side { display: none; } }
+  @media (max-width: 639px) { .pc-verdict { grid-template-columns: 1fr; } .pc-verdict > div + div, .pc-ev { display: none; } .pc-win__btn, .pc-win__file { display: none; } }
+
+  /* the command line split: the triage answer laid over the terminal's lower right */
+  #cli .pc-json-wrap { right: 40px; bottom: 72px; }
+  .pc-json { width: 300px; padding: 12px 14px; font: 400 12px/1.6 var(--font-mono); }
+  .pc-json__cmd { color: var(--u-muted, #6a6f6a); margin-bottom: 6px; }
+  .pc-json b { font-weight: 500; }
+  @media (max-width: 1279px) { #cli .at-over { display: none; } }
+  @media (max-width: 359px) { #cli { --hm: 2; } }
+
+  /* the web app: its upload screen at true size, cut by the frame's foot */
+  #web-app .frame { padding: 0; margin-top: var(--s-7); }
+  #web-app .frame__img { object-fit: cover; object-position: center top; }
+
+  /* installation: the commands */
+  @media (max-width: 639px) { .hero--centred .pill .muted { display: none; } }
+  #install .panel { --p-h: max(240px, 100svh - 600px); }
+  #install .card h3 { display: flex; align-items: center; gap: var(--s-4); }
+  .pc-code { margin: 0; padding: 4px 16px 16px; font: 400 13px/1.8 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pc-code b { font-weight: 400; color: var(--u-muted, #8a918a); }
+  @media (max-width: 639px) { #install .panel { --p-h: 150px; } #install .card > p { display: none; } }
+
+  /* the sample: the model answers screen at true size, cut by the frame */
+  #sample .frame { padding: 0; background: #fff; }
+  #sample .shot { position: absolute; left: var(--s-6); top: var(--s-6); width: 1104px; max-width: none; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
+  @media (max-width: 639px) { #sample .shot { left: var(--s-4); top: var(--s-4); width: 900px; } }
+</style>
 </head>
 <body>
-<main>
-<header>
-  <span class="brand">PhishCheck</span>
-  <div class="header-actions">
-    <button id="theme-toggle" type="button" aria-label="Dark mode" title="Toggle dark mode" aria-pressed="false" hidden>
-      <span class="theme-moon" aria-hidden="true">☾</span>
-      <span class="theme-sun" aria-hidden="true">☀</span>
+<!-- type: software (a developer tool: CLI and local web app for email security triage)
+     deal: hero centred, nav nav-mega, close close-type, footer footer-columns, rhythm space, buttons arrow, mark arc,
+           palette forest-pale-lime (dark green ground, lime accent), type plex, radius sharp, lit ground sage, effect none
+     moments: iris-opens on #sample (the one section on the inverse ground) -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>PhishCheck</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#cli">Terminal <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Commands</p>
+              <a href="#cli">phishcheck parse<span>Headers, links and attachments</span></a>
+              <a href="#cli">phishcheck triage<span>A verdict from your model</span></a>
+              <a href="#web-app">phishcheck serve<span>The web app on loopback</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Setup</p>
+              <a href="#install">Install with uv<span>Python 3.13 or newer</span></a>
+              <a href="#install">Docker Compose<span>The stack on port 8000</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#sample">
+              <div class="panel"><img class="frame__img" src="images/triage.png" alt="PhishCheck report marking a DocuSign impersonation as likely phishing" loading="lazy" width="1200" height="875"></div>
+              <span class="t-card">DocuSign report</span>
+              <span class="t-small muted">A DocuSign impersonation</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#web-app">Browser</a></div>
+      <div class="nav__item"><a class="nav__link" href="#install">Install</a></div>
+      <div class="nav__item"><a class="nav__link" href="#sample">Report</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#install">Install PhishCheck</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
-    <a href="https://github.com/zer0ttl/phishcheck">GitHub ↗</a>
   </div>
 </header>
-<div class="hero"><div><h1>Triage suspicious emails with Jev</h1><p>Inspect suspicious Outlook and RFC 822 emails. Parse the message to see the evidence, or triage it with a TypeSafe System One decision model.</p>
-<div class="entry-points" aria-label="Ways to use PhishCheck"><a href="#terminal"><strong>Use the CLI ↓</strong><span>Run Parse and Triage from your terminal.</span></a><a href="#web-app"><strong>Use the web app ↓</strong><span>Upload an email and review the report in your browser.</span></a></div></div>
-<img class="preview" src="images/triage.png" alt="PhishCheck report for a saved DocuSign impersonation sample"></div>
-<section class="section" id="terminal"><h2>Command line</h2><div class="install-grid">
-<section><div><h3>Parse an email from your terminal</h3><p>Inspect headers, links, and attachments from a saved email. Parsing works without a provider key.</p>
-<div class="actions"><a href="#install">Run the quickstart</a></div></div>
-<pre class="terminal-output"><code>$ phishcheck parse email.eml
-File: email.eml
-Headers:
-  From: analyst@example.com
-  To: recipient@example.net
-  Subject: Example message
 
-URLs:
-  https://example.com/info -&gt; https://example.com/info
-Attachments:
-Body extraction: complete</code></pre>
-<p class="example-note">Shortened parse output.</p></section>
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="https://github.com/zer0ttl/phishcheck"><span>MIT licensed</span><span class="muted">Read the code on GitHub</span></a>
+        <h1 id="hero-h">Phishing triage for saved emails</h1>
+        <p class="hero__lead">For security analysts and IT responders. Open an Outlook .msg or .eml file, read its headers, links and attachments, and get a verdict scored 0 to 4.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#install">Install PhishCheck<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#sample">See the sample report</a></div>
+      </div>
+      <div class="hero__window" role="img" aria-label="The PhishCheck web app showing a DocuSign impersonation marked likely phishing, evidence strength 3.2 out of 4">
+        <div class="ly-piece ui pc-win" aria-hidden="true">
+          <div class="pc-win__bar"><span class="pc-win__dots"><i></i><i></i><i></i></span><b>PhishCheck</b><span class="pc-win__file">docusign.evil.eml · Triage complete</span><span class="pc-win__sp"></span><span class="pc-win__btn">Analyze another email</span></div>
+          <div class="pc-win__body">
+            <div class="pc-side">
+              <span class="pc-side__h">Built-in emails</span>
+              <span class="is-on">DocuSign impersonation<small>A suspicious link</small></span>
+              <span>Microsoft QR phishing<small>A QR image</small></span>
+              <span>QakBot OneNote<small>Malware findings</small></span>
+              <span>Payroll fraud<small>A payment request</small></span>
+              <span>VIP impersonation<small>A high-value recipient</small></span>
+            </div>
+            <div class="pc-rep" data-ly-steps="900">
+              <div class="pc-verdict">
+                <div><div class="pc-verdict__k">Verdict</div><div class="pc-verdict__v">Likely phishing</div><div>Phishing evidence strength: 3.2 out of 4</div></div>
+                <div data-step><div class="pc-verdict__k">Verdict reasons</div><ul><li>Supported findings: malicious url, targeted, impersonation, third party impersonation</li></ul></div>
+              </div>
+              <div class="pc-ev" data-step>
+                <div><b>Subject</b>Document review notice</div>
+                <div><b>Links</b><code>hxxps[:]//document-review[.]example/preview</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
 
-<section id="triage">
-<div><h3>Triage an email from your terminal</h3><p>Get a verdict, evidence score, and findings from a configured TypeSafe System One decision model.</p><div class="actions"><a href="https://github.com/zer0ttl/phishcheck#prerequisites-and-configuration">Configure triage</a></div></div>
-<pre class="terminal-output"><code>$ phishcheck triage email.eml --json
-{
-  "triage": {
-    "final_verdict": "likely_phishing",
-    "phishing_evidence_score": {"score": 3.0},
-    "attacks": ["spoofing"]
-  },
-  "parse": {"filename": "email.eml"}
-}</code></pre>
-<p class="example-note">Excerpt from a CLI test with a stubbed assessment.</p>
-</section>
-</div></section>
-<section class="hero section" id="web-app">
-  <div>
-    <h2>Local web app</h2>
-    <p>Drop in an Outlook <code>.msg</code> or <code>.eml</code>. Choose <strong>Parse</strong> to inspect the message or <strong>Triage</strong> to get a verdict from your configured TypeSafe decision model.</p>
-    <pre><code>phishcheck serve</code></pre>
-    <p>Open the URL printed in your terminal. You can explore a built-in sample without a provider key.</p>
-    <div class="actions"><a href="#walkthrough">Explore the sample</a></div>
-  </div>
-  <a href="images/upload.png"><img class="preview" src="images/upload.png" alt="PhishCheck web app showing the email upload area, Parse and Triage buttons, and built-in sample choices"></a>
-</section>
-<section class="section" id="install">
-<h2>Installation</h2>
-<div class="install-grid">
-<section><h3>Install with uv</h3><p>Run the commands from the directory containing your email file.</p><pre><code>uv tool install phishcheck
-phishcheck parse email.eml
-phishcheck serve</code></pre></section>
-<section><h3>Docker Compose quickstart</h3><p>Start the stack, then open <code>http://127.0.0.1:8000</code>.</p><pre><code>git clone https://github.com/zer0ttl/phishcheck.git
-cd phishcheck
-docker compose up --build -d</code></pre></section>
-</div>
-</section>
-<section class="section" id="walkthrough"><h2>Explore the sample</h2><p>Follow the saved DocuSign impersonation report from message evidence to verdict.</p>
-<details open><summary>Inspect the message evidence</summary><p>The subject reads “Document review notice.” The “Review document” link points to the defanged destination <code>document-review[.]example</code>. Attachment extraction was unavailable in this saved sample.</p></details>
-<details><summary>Review the verdict</summary><p>The report labels the email <strong>Likely phishing</strong> and rates phishing evidence strength <strong>3.2 out of 4</strong>.</p></details>
-<details><summary>See model answers</summary><img src="images/model-answers.png" alt="Model answer probabilities and individual findings"></details></section>
-<footer class="site-footer" id="footer">
-  <strong>PhishCheck</strong>
-  <div aria-label="Project links">
-    <a href="https://github.com/zer0ttl/phishcheck">GitHub</a>
-    <a href="https://pypi.org/project/phishcheck/">PyPI</a>
-    <a href="https://github.com/zer0ttl/phishcheck/blob/main/LICENSE">MIT license</a>
+  <section class="section" id="cli" aria-labelledby="cli-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5 split-col">
+          <h2 id="cli-h">The PhishCheck command line</h2>
+          <p class="t-lead">parse reads the headers, body, links and attachments with no model provider. triage sends selected evidence to your TypeSafe System One model, such as Jev.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Both take --json</span></li>
+            <li><span class="rows__name">Exit 0 done, 2 bad input, 1 failure</span></li>
+          </ul>
+          <p><a class="link" href="https://github.com/zer0ttl/phishcheck#cli-quickstart">Read the CLI quickstart</a></p>
+        </div>
+        <div class="frame frame--split span-6 start-7" data-ui-pause-host>
+          <div class="stage">
+            <div class="at-rise fit" style="--fit-max:560px;--ax:40px;--ay:40px">
+              <div class="ui ui-panel ui-term" data-ui="terminal-run" data-ui-loop role="img" aria-label="phishcheck parse plain.eml listing headers, URLs, attachments and body extraction">
+                <div class="ui-term__head">
+                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="ui-term__title">emails</span>
+                  <span class="ui-meta">zsh</span>
+                  <span class="ui-spacer"></span>
+                </div>
+                <div class="ui-term__screen" data-term-screen>
+                  <div class="ui-term__track" data-term-track>
+                    <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>phishcheck parse plain.eml</span></div>
+                    <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 of 4 parts</span></div>
+                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">Headers</span><span class="ui-term__n">From, To, Subject</span><span class="ui-term__t"></span></div>
+                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">Body</span><span class="ui-term__n">1 line</span><span class="ui-term__t"></span></div>
+                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">URLs</span><span class="ui-term__n">1 link</span><span class="ui-term__t"></span></div>
+                    <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">Attachments</span><span class="ui-term__n">none</span><span class="ui-term__t"></span></div>
+                    <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
+                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">From</span><span class="ui-term__val">analyst@example.com</span></div>
+                    <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">URL</span><span class="ui-term__val">https://example.com/info</span></div>
+                    <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Body extraction complete</b><span class="ui-term__dim">exit 0</span></div>
+                    <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="at-over pc-json-wrap">
+              <div class="ui ui-panel pc-json" role="img" aria-label="phishcheck triage with --json returning likely_phishing">
+                <div class="pc-json__cmd">$ phishcheck triage plain.eml --json</div>
+                <div>"final_verdict": <b>"likely_phishing"</b></div>
+                <div>"score": 3.0</div>
+                <div>"filename": "plain.eml"</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="web-app" aria-labelledby="web-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="web-h">A local web app for one email at a time</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Run <code>phishcheck serve</code> and open the printed URL; it binds to loopback from port 8000. Drop in a .msg or .eml, then choose Parse or Triage. The five built-in samples need no provider key.</p>
+        </div>
+      </div>
+      <div class="frame frame--photo fill">
+        <img class="frame__img" src="images/upload.png" alt="The PhishCheck web app: a drop area for one .eml or .msg file, Triage and Parse buttons, and five sample emails" loading="lazy" width="1280" height="1049">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="install-h">Install with uv or Docker Compose. <span class="muted">Python 3.13 or newer.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open m-nolift span-6">
+          <h3><img class="ic ic-40" src="assets/icons/uv.svg" alt="" width="40" height="40" loading="lazy">PhishCheck CLI with uv</h3>
+          <p>Run the commands from the folder that holds your email file.</p>
+          <div class="panel">
+            <div class="stage"><div class="at-rise fit" style="--fit-max:520px;--ax:40px;--ay:56px">
+              <div class="ui ui-panel ui-term" role="img" aria-label="Terminal: uv tool install phishcheck, then phishcheck parse and phishcheck serve">
+                <div class="ui-term__head"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-term__title">emails</span><span class="ui-meta">zsh</span><span class="ui-spacer"></span></div>
+<pre class="pc-code"><b>$</b> uv tool install phishcheck
+<b>$</b> phishcheck parse email.eml
+<b>$</b> phishcheck serve</pre>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open m-nolift span-6">
+          <h3><img class="ic ic-40 ic-land" src="assets/icons/docker.svg" alt="" width="40" height="29" loading="lazy">PhishCheck stack on Docker Compose</h3>
+          <p>Start the stack, then open 127.0.0.1:8000 in your browser.</p>
+          <div class="panel">
+            <div class="stage"><div class="at-rise fit" style="--fit-max:520px;--ax:40px;--ay:56px">
+              <div class="ui ui-panel ui-term" role="img" aria-label="Terminal: git clone the PhishCheck repository, then docker compose up">
+                <div class="ui-term__head"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-term__title">phishcheck</span><span class="ui-meta">zsh</span><span class="ui-spacer"></span></div>
+<pre class="pc-code"><b>$</b> git clone https://github.com/zer0ttl/phishcheck.git
+<b>$</b> cd phishcheck
+<b>$</b> docker compose up --build -d</pre>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="sample" style="--hm: 2" aria-labelledby="sample-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5 split-col">
+          <h2 id="sample-h">The sample report, from evidence to verdict</h2>
+          <p class="t-lead">A saved DocuSign impersonation, the first sample in the web app.</p>
+          <ul class="rows">
+            <li><span class="rows__name">Message evidence</span><p>The subject reads “Document review notice.” Its “Review document” link points to a defanged look-alike domain.</p></li>
+            <li><span class="rows__name">Verdict</span><p>Likely phishing, with evidence strength 3.2 out of 4.</p></li>
+            <li><span class="rows__name">Model answers</span><p>98% likely phishing; third party impersonation scored yes at 90%.</p></li>
+          </ul>
+        </div>
+        <div class="frame frame--split frame--fill span-6 start-7">
+          <img class="shot" src="images/model-answers.png" alt="Model answers for the sample: verdict probabilities, evidence strength probabilities and individual findings" loading="lazy" width="1104" height="1231">
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Install PhishCheck from PyPI</h2>
+        <p>uv tool install phishcheck. Parse works without a provider key.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#install">Install PhishCheck<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>PhishCheck</a>
+          <p class="footer__lede">Phishing triage for .msg and .eml files.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Terminal</h3><ul><li><a href="#cli">Parse</a></li><li><a href="#cli">Triage</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Browser</h3><ul><li><a href="#web-app">Web app</a></li><li><a href="#sample">DocuSign report</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Install</h3><ul><li><a href="#install">uv</a></li><li><a href="#install">Docker Compose</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="https://github.com/zer0ttl/phishcheck">GitHub</a></li><li><a href="https://pypi.org/project/phishcheck/">PyPI</a></li><li><a href="https://github.com/zer0ttl/phishcheck/blob/main/LICENSE">MIT license</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>PhishCheck, MIT license</span>
+        <div class="socials"></div>
+        <span class="credits">Product names and logos are trademarks of their owners</span>
+      </div>
+    </div>
   </div>
 </footer>
-</main>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="#install">Install PhishCheck</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
 </body>
 </html>
